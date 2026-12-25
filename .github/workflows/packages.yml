@@ -22,7 +22,7 @@ jobs:
     name: Debian package (Debian 13)
     runs-on: ubuntu-24.04
     # Refresh: docker buildx imagetools inspect debian:trixie
-    container: debian:trixie@sha256:9c6e381421d0f48d1b8133e573f33c185ee16cbf505eda9c4a8a4791b25ea8a6
+    container: debian:trixie@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c
     steps:
       - name: Install build dependencies
         run: |
@@ -138,7 +138,7 @@ jobs:
     name: Arch package
     runs-on: ubuntu-24.04
     # Refresh: docker buildx imagetools inspect archlinux:latest (the job upgrades it anyway)
-    container: archlinux:latest@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899
+    container: archlinux:latest@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334
     steps:
       - name: Install build dependencies
         run: |
