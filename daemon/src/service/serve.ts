@@ -18,6 +18,7 @@ import { SyncController } from '../sync/controller';
 import { DriveDbusServer } from './dbusServer';
 import { DriveService } from './driveService';
 import { FakeAccount, FakeDrive } from './fakeDrive';
+import { NetworkWatcher } from './networkWatcher';
 import type { Account, DriveSdk } from './sdk';
 import { type Problem, Session } from './session';
 import { SessionRestorer, watchSecretService } from './sessionRestorer';
@@ -39,6 +40,8 @@ type Backend = {
     startEvents: () => Promise<void>;
     /** Called when Proton ends the session: nothing can be read until the next sign-in. */
     stopEvents: () => Promise<void>;
+    /** Reads the events that could not be read now instead of after the backoff. */
+    retryEvents: () => void;
     clearLocalData: () => Promise<void>;
     dispose: () => Promise<void>;
 };
@@ -132,6 +135,20 @@ export async function serve(options: ServeOptions): Promise<void> {
             storage: () => storage.get(),
         },
     );
+    const network = new NetworkWatcher({
+        logger,
+        onOnline: () => {
+            backend.retryEvents();
+            sync.retryNow();
+            storage.changed();
+            void session.retryEmail();
+        },
+    });
+    // Before the first requests: the network can come back while they fail.
+    // The fake drive needs no network, and its tests no system bus.
+    if (!options.fakeDrive) {
+        network.start();
+    }
     await session.init();
 
     server = new DriveDbusServer(bus, session, drive, sync, logger);
@@ -177,6 +194,7 @@ export async function serve(options: ServeOptions): Promise<void> {
 
     await stopped;
     logger.info('Stopping');
+    network.stop();
     await restorer?.stop();
     storage.dispose();
     await server.stop(busClosed);
@@ -225,6 +243,7 @@ async function createProtonBackend(config: Config, onEvent: (event: DriveEvent) 
             await drive.events.followOnly(root.treeEventScopeId);
         },
         stopEvents: () => drive.events.stop(),
+        retryEvents: () => drive.events.retryNow(),
         // signOut (via logout) already cleared the SDK caches and event cursors.
         clearLocalData: () => drive.clearLocalData(),
         dispose: () => drive.dispose(),
@@ -260,6 +279,7 @@ async function createFakeBackend(config: Config, onEvent: (event: DriveEvent) =>
         })),
         startEvents: async () => {},
         stopEvents: async () => {},
+        retryEvents: () => {},
         clearLocalData: () => clearAfterSignOut(config.cacheDir, clearLog, logger),
         dispose: flush,
     };

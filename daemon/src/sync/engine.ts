@@ -339,7 +339,7 @@ export class SyncEngine {
         this.requestFullPass('local');
     }
 
-    /** Runs the retry that is waiting for its backoff now (e.g. storage space was freed). */
+    /** Runs the retry that is waiting for its backoff now (e.g. storage space was freed, the network is back). */
     retryNow(): void {
         if (this.stopped || this.paused) {
             return;

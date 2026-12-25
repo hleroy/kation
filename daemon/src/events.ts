@@ -102,6 +102,21 @@ export class EventPoller {
         }
     }
 
+    /** Polls the volumes whose last read failed now instead of after the backoff (e.g. the network is back). */
+    retryNow(): void {
+        for (const [scopeId, scope] of this.scopes) {
+            if (scope.failures === 0) {
+                continue;
+            }
+            // During a read: if it fails, its retry comes after the shortest backoff.
+            scope.failures = 0;
+            if (scope.timer) {
+                clearTimeout(scope.timer);
+                this.schedule(scopeId, 0);
+            }
+        }
+    }
+
     /** Stops polling and waits for running requests to end. Cursors are kept. */
     async stop(): Promise<void> {
         if (!this.abort) {
@@ -135,6 +150,7 @@ export class EventPoller {
             return;
         }
         scope.timer = setTimeout(() => {
+            scope.timer = undefined;
             const poll = this.pollScope(scopeId, scope, signal);
             this.polls.add(poll);
             void poll.finally(() => this.polls.delete(poll));

@@ -89,4 +89,42 @@ describe('Session', () => {
         expect(events).toEqual(['afterLogout']);
         expect(session.status().problem).toBe('');
     });
+
+    it('loads the email later when it could not be read at start', async () => {
+        const { session, account, statuses } = createSession(true);
+        const getEmail = account.getEmail.bind(account);
+        account.getEmail = async () => {
+            throw new Error('getaddrinfo EAI_AGAIN');
+        };
+        await session.init();
+        await session.retryEmail();
+        expect(session.status().email).toBe('');
+        expect(statuses).toEqual([]);
+
+        account.getEmail = getEmail;
+        await session.retryEmail();
+        await session.retryEmail();
+        expect(statuses.map((status) => status.email)).toEqual(['tester@example.com']);
+    });
+
+    it('drops an email that arrives after signing out', async () => {
+        const { session, account } = createSession(true);
+        const offline = async () => {
+            throw new Error('getaddrinfo EAI_AGAIN');
+        };
+        account.getEmail = offline;
+        await session.init();
+
+        const { promise, resolve } = Promise.withResolvers<string>();
+        account.getEmail = () => promise;
+        const retry = session.retryEmail();
+        await session.logout();
+        resolve('previous@example.com');
+        await retry;
+
+        account.getEmail = offline;
+        await session.startLogin();
+        await Bun.sleep(60);
+        expect(session.status()).toMatchObject({ loggedIn: true, email: '' });
+    });
 });
