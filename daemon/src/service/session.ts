@@ -65,6 +65,8 @@ type PendingLogin = {
 /** Tracks the sign-in state and runs the browser sign-in. */
 export class Session {
     private email = '';
+    /** Bumped when the session ends: an address requested before belongs to the previous account. */
+    private emailGeneration = 0;
     private pending?: PendingLogin;
     private wasLoggedIn = false;
     private loggingOut = false;
@@ -95,7 +97,7 @@ export class Session {
         }
         this.logger.warn('The Proton session ended without a sign-out; sign in again');
         this.sessionLost = true;
-        this.email = '';
+        this.clearEmail();
         this.notifyStatus();
         void this.hooks.sessionLost?.().catch((error: unknown) => this.logger.error('Failed to handle the end of the session', error));
     }
@@ -217,7 +219,7 @@ export class Session {
             this.wasLoggedIn = this.account.isLoggedIn();
         }
         this.sessionLost = false;
-        this.email = '';
+        this.clearEmail();
         await this.hooks.afterLogout?.();
         this.logger.info('Signed out');
         this.notifyStatus();
@@ -231,9 +233,29 @@ export class Session {
         this.hooks.loginFinished?.(success, message);
     }
 
+    /** Loads the email if it could not be read before (e.g. kationd started offline). */
+    async retryEmail(): Promise<void> {
+        if (!this.account.isLoggedIn() || this.email) {
+            return;
+        }
+        await this.loadEmail();
+        if (this.email) {
+            this.notifyStatus();
+        }
+    }
+
+    private clearEmail(): void {
+        this.email = '';
+        this.emailGeneration++;
+    }
+
     private async loadEmail(): Promise<void> {
+        const generation = this.emailGeneration;
         try {
-            this.email = await this.account.getEmail();
+            const email = await this.account.getEmail();
+            if (generation === this.emailGeneration) {
+                this.email = email;
+            }
         } catch (error: unknown) {
             this.logger.warn(`Failed to load account address: ${error}`);
         }

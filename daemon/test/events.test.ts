@@ -250,6 +250,27 @@ describe('EventPoller', () => {
         expect(calls.length).toBeLessThanOrEqual(5);
     });
 
+    it('polls a failing volume at once on retryNow, and leaves the others on schedule', async () => {
+        const provider = new MemoryEventsProvider();
+        await provider.setLatestEventId('drive', 'vol', 'e0');
+        await provider.setLatestEventId('drive', 'ok', 'k0');
+        let offline = true;
+        const { sdk, calls } = fakeSdk((call) => (offline && call.scope === 'vol' ? new Error('getaddrinfo EAI_AGAIN') : []));
+        const poller = new EventPoller(getMockLogger(), sdk, provider, undefined, { pollIntervalMs: 10_000 });
+
+        poller.start();
+        await Bun.sleep(10);
+        expect(calls.map((call) => call.scope).sort()).toEqual(['ok', 'vol']);
+
+        offline = false;
+        poller.retryNow();
+        await Bun.sleep(10);
+        poller.retryNow();
+        await Bun.sleep(10);
+        await poller.stop();
+        expect(calls.slice(2).map((call) => call.scope)).toEqual(['vol']);
+    });
+
     it('keeps going when the observer throws', async () => {
         const provider = new MemoryEventsProvider();
         await provider.setLatestEventId('drive', 'vol', 'e0');

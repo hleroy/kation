@@ -5,7 +5,8 @@ import { describe, expect, it } from 'bun:test';
 
 import { FakeAccount } from '../src/service/fakeDrive';
 import { type Problem, Session } from '../src/service/session';
-import { SessionRestorer, type Watch } from '../src/service/sessionRestorer';
+import { SessionRestorer } from '../src/service/sessionRestorer';
+import type { Watch } from '../src/service/signalWatch';
 import { silentLogger } from './helpers';
 
 const versions = { appVersion: 'external-drive-kation@0.1.0-alpha', sdkVersion: 'js@0.22.2' };

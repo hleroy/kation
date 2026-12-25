@@ -8,15 +8,12 @@
  */
 
 import type { Logger } from '@protontech/drive-sdk';
-import dbus from 'dbus-next';
+import type dbus from 'dbus-next';
 
-const { Message, MessageType } = dbus;
+import { type Watch, watchSignals } from './signalWatch';
 
 const SECRETS_NAME = 'org.freedesktop.secrets';
 const SECRETS_PATH = '/org/freedesktop/secrets';
-
-/** Calls `onChange` on each change until the returned function is called. */
-export type Watch = (onChange: () => void) => Promise<() => Promise<void>>;
 
 /** Watches the Secret Service appearing on the bus and its signals (a collection unlocked, created or changed). */
 export function watchSecretService(bus: dbus.MessageBus): Watch {
@@ -24,48 +21,11 @@ export function watchSecretService(bus: dbus.MessageBus): Watch {
         `type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='${SECRETS_NAME}'`,
         `type='signal',sender='${SECRETS_NAME}',path_namespace='${SECRETS_PATH}'`,
     ];
-    const busCall = (member: 'AddMatch' | 'RemoveMatch', rule: string) =>
-        bus.call(
-            new Message({
-                destination: 'org.freedesktop.DBus',
-                path: '/org/freedesktop/DBus',
-                interface: 'org.freedesktop.DBus',
-                member,
-                signature: 's',
-                body: [rule],
-            }),
-        );
-
-    return async (onChange) => {
-        const onMessage = (msg: dbus.Message) => {
-            if (msg.type !== MessageType.SIGNAL) {
-                return;
-            }
-            const appeared = msg.member === 'NameOwnerChanged' && msg.body[0] === SECRETS_NAME && msg.body[2] !== '';
-            const fromService = msg.path === SECRETS_PATH || !!msg.path?.startsWith(`${SECRETS_PATH}/`);
-            if (appeared || fromService) {
-                onChange();
-            }
-        };
-        bus.on('message', onMessage);
-        try {
-            for (const rule of rules) {
-                await busCall('AddMatch', rule);
-            }
-        } catch (error: unknown) {
-            bus.removeListener('message', onMessage);
-            throw error;
-        }
-        return async () => {
-            bus.removeListener('message', onMessage);
-            // Not awaited: when the bus is closing, the reply never comes, and the rules end with the connection anyway.
-            for (const rule of rules) {
-                try {
-                    busCall('RemoveMatch', rule).catch(() => {});
-                } catch {}
-            }
-        };
-    };
+    return watchSignals(bus, rules, (msg) => {
+        const appeared = msg.member === 'NameOwnerChanged' && msg.body[0] === SECRETS_NAME && msg.body[2] !== '';
+        const fromService = msg.path === SECRETS_PATH || !!msg.path?.startsWith(`${SECRETS_PATH}/`);
+        return appeared || fromService;
+    });
 }
 
 export type SessionRestorerOptions = {
