@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-25
+
 ### Fixed
 
 - Sync resumes soon after the network comes back or the computer wakes up, instead of showing an error for up to 10 minutes, and the account's email address appears after a start without network.
@@ -119,7 +121,8 @@ Initial release; its scope is in [ROADMAP.md](ROADMAP.md).
 - Debian, Fedora and Arch packages: `./build-package.sh` builds one for the distribution it runs on.
 - GitHub releases come with packages for Debian 13, Fedora 43 and Arch Linux.
 
-[Unreleased]: https://github.com/hleroy/kation/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/hleroy/kation/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/hleroy/kation/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/hleroy/kation/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/hleroy/kation/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/hleroy/kation/compare/v0.3.0...v0.4.0
