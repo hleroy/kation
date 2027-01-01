@@ -15,7 +15,7 @@
         "dev": "bun ./src/main.ts"
     },
     "dependencies": {
-        "@noble/hashes": "^1.8.0",
+        "@noble/hashes": "^2.4.0",
         "@protontech/crypto": "2.0.0",
         "@protontech/drive-sdk": "file:../third_party/proton-drive-sdk/client/js",
         "dbus-next": "0.10.2",
