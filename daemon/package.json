@@ -27,7 +27,7 @@
         "@biomejs/biome": "2.6.12",
         "@types/bun": "^1.4.5",
         "@types/jest": "^29.5.14",
-        "typescript": "^5.9.3"
+        "typescript": "^7.0.2"
     },
     "overrides": {
         "@xmldom/xmldom": "^0.9.12",
