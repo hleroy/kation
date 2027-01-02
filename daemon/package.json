@@ -19,7 +19,7 @@
         "@protontech/crypto": "2.0.0",
         "@protontech/drive-sdk": "file:../third_party/proton-drive-sdk/client/js",
         "dbus-next": "0.10.2",
-        "ky": "^1.14.3",
+        "ky": "^2.2.0",
         "proton-drive-sdk-account": "file:../third_party/proton-drive-sdk/incubating/account/js",
         "ttag": "^1.8.7"
     },
